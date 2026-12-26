@@ -49,6 +49,7 @@ export class TextureLibrary {
   maxWidth = 8192;
   anisotropy = 8;
   private frame = 0;
+  private readonly budget = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches ? 256e6 : TEXTURE_BUDGET_BYTES;
   /** Карты декодируются по одной: распакованная карта 8K занимает 134 МБ. */
   private decoding: Promise<unknown> = Promise.resolve();
   onProgress: (progress: LoadProgress) => void = () => undefined;
@@ -200,9 +201,9 @@ export class TextureLibrary {
 
   private evict(): void {
     let total = this.memoryBytes;
-    if (total <= TEXTURE_BUDGET_BYTES) return;
+    if (total <= this.budget) return;
     const old = [...this.full.values()].filter((e) => e.state === 'ready' && e.lastUsed < this.frame - 60).sort((a, b) => a.lastUsed - b.lastUsed);
-    for (const e of old) { if (total <= TEXTURE_BUDGET_BYTES) break; total -= e.bytes; this.release(e); }
+    for (const e of old) { if (total <= this.budget) break; total -= e.bytes; this.release(e); }
   }
 
   private release(e: Entry): void {

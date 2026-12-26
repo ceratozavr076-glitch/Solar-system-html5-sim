@@ -71,6 +71,8 @@ export class Orbits {
 
   private updateOrbits(frame: FrameContext, overlays: OverlaySettings): void {
     const alive = new Set<string>();
+    const focus = frame.selectedId ? frame.byId.get(frame.selectedId) : undefined;
+    const close = focus && !frame.orthographic ? Math.max(0, 1 - (focus.pixels - 55) / 65) : 1;
     if (overlays.orbits) for (const b of frame.bodies) {
       const parent = b.spec.parent ? frame.byId.get(b.spec.parent) : undefined;
       if (!parent || b.spec.kind === 'fragment') continue;
@@ -99,7 +101,7 @@ export class Orbits {
       u.uWidth.value = selected ? SELECTED_WIDTH : LINE_WIDTH;
       // Рядом с телом линия не должна закрывать его поверхность.
       const near = Math.min(1, Math.max(0, 1 - (b.pixels - 60) / 500));
-      u.uOpacity.value = (selected ? 0.85 : b.spec.kind === 'moon' ? 0.3 : 0.42) * near * Math.min(1, (pixels - MIN_ORBIT_PIXELS) / 20 + (selected ? 1 : 0));
+      u.uOpacity.value = (selected ? 0.85 : b.spec.kind === 'moon' ? 0.3 : 0.42) * near * close * Math.min(1, (pixels - MIN_ORBIT_PIXELS) / 20 + (selected ? 1 : 0));
       mesh.visible = (u.uOpacity.value as number) > 0.01;
     }
     for (const [id, mesh] of this.orbits) if (!alive.has(id)) mesh.visible = false;

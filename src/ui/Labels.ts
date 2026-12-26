@@ -29,9 +29,11 @@ export class Labels {
     if (!o.labels) return;
     const ratio = app.scene.canvas.clientHeight / Math.max(app.scene.canvas.height, 1);
     const taken: { x: number; y: number; w: number }[] = [];
+    const focus = app.selected; const close = focus && focus.pixels * ratio > 120;
     const list = app.scene.all.filter((b) => b.spec.kind !== 'fragment').sort((a, b) => Number(b.id === app.selectedId) - Number(a.id === app.selectedId) || b.spec.mu - a.spec.mu);
     for (const b of list) {
       const selected = b.id === app.selectedId; const size = b.pixels * ratio;
+      if (close && !selected && b.spec.parent !== focus.id && (b.spec.kind !== 'star' || size < 3)) continue;
       if (size > HIDE_PIXELS || (!selected && b.spec.kind === 'moon' && !o.smallMoons)) continue;
       const s = app.scene.screenPosition(b.position);
       if (!s?.ahead || !this.inside(s)) continue;

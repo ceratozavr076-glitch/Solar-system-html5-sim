@@ -23,7 +23,7 @@ export interface CameraContext {
   body(id: string | null): RenderBody | undefined;
   target: RenderBody;
   /** Момент, длительность кадра и приращение времени симуляции, с. */
-  time: number; dt: number; simDt: number;
+  time: number; dt: number; simDt: number; aspect?: number;
   input: CameraInput;
   /** Высота рельефа в км по направлению в осях тела. */
   terrain(body: RenderBody, direction: Vec3): number;

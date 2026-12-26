@@ -39,7 +39,7 @@ void main() {
     float c = coverage(d, lod);
     if (footprint < 4.0) c *= 0.75 + 0.6 * smoothstep(-0.3, 0.35, fbm(d * 900.0, 4));
     // Чем плотнее облако на карте, тем выше его вершина.
-    float density = smoothstep(level * 0.75, level * 0.75 + 0.35, c) * c;
+    float density = smoothstep(level * 0.75, level * 0.75 + 0.35, c) * c * 0.72;
     if (density < 0.004) continue;
     float shade = 0.0;
     for (int s = 1; s <= 2; s++) {

@@ -2,7 +2,7 @@
 import { MAX_TIME_RATE, MIN_TIME_RATE } from '../constants';
 import type { App } from '../app/App';
 import { RATE_STEPS } from '../core/TimeController';
-import { L } from '../i18n';
+import { L, locale } from '../i18n';
 import * as U from '../utils/units';
 import { button, el, FloatingWindow, icon } from './dom';
 
@@ -59,7 +59,15 @@ export class TimePanel {
 
   private update(): void {
     const t = this.app.time;
-    this.date.textContent = `${U.dateTime(t.utcMs, t.rate < 600)} UTC`;
+    const full = `${U.dateTime(t.utcMs, t.rate < 600)} UTC`;
+    const narrow = window.innerWidth <= 700; const tiny = window.innerWidth <= 370;
+    const d = new Date(t.utcMs);
+    if (narrow && !Number.isNaN(d.getTime())) {
+      const date = d.toLocaleDateString(locale(), { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: tiny ? '2-digit' : 'numeric' });
+      const clock = d.toLocaleTimeString(locale(), { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+      this.date.textContent = `${date} · ${clock}${tiny ? '' : ' UTC'}`;
+    } else this.date.textContent = full;
+    this.date.setAttribute('aria-label', `${L('Перейти к дате', 'Go to date')}: ${full}`);
     // Если компьютер не успевает, показывается достигнутая скорость.
     const lag = !t.paused && !t.realtime && t.rate > 1 && Math.abs(t.effectiveRate) < t.rate * 0.85;
     this.effective.textContent = lag ? `${L('факт', 'actual')} ${U.rate(t.effectiveRate)}` : '';

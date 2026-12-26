@@ -10,7 +10,7 @@ import type { BodySpec } from '../core/types';
 import { L } from '../i18n';
 import { add, addScaled, cross, length, normalize, rotateAround, scale, sub, wrapTwoPi, type Vec3 } from '../utils/math';
 import * as U from '../utils/units';
-import { button, el, Facts, FloatingWindow, numberField, section, select, tabs, type NumberField } from '../ui/dom';
+import { button, el, Facts, FloatingWindow, numberField, select, tabs, type NumberField } from '../ui/dom';
 
 const PATH_POINTS = 220;
 const PARKING_ALTITUDE_KM = 300;

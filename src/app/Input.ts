@@ -100,6 +100,7 @@ export class InputManager {
     const node = e.target as HTMLElement;
     // В полях ввода работают обычные клавиши редактирования.
     if (node.closest('input, textarea, select, [contenteditable]') && base !== 'F12' && !((node as HTMLInputElement).type === 'range' && base === 'Space')) return;
+    if (node.closest('button, [role="option"]') && (base === 'Space' || base === 'Enter' || base === 'Tab')) return;
     if (e.ctrlKey && !/^Control/.test(base)) return;
     this.held.add(base);
     const find = (wanted: string): Action | undefined => (Object.keys(DEFAULT_BINDINGS) as Action[]).find((a) => !HELD.includes(a) && this.binding(a) === wanted);

@@ -99,8 +99,15 @@ export const DEFAULT_SETTINGS: Settings = {
 const STORAGE_KEY = 'solar-system.settings.v1';
 export type Section = Exclude<keyof Settings, 'language'>;
 
+const mobile = (): boolean => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+const defaults = (): Settings => {
+  const values = structuredClone(DEFAULT_SETTINGS);
+  if (mobile()) Object.assign(values.graphics, { quality: 'medium', ...QUALITY_PRESETS.medium, textureSize: 2048 });
+  return values;
+};
+
 export class SettingsStore {
-  private values: Settings = structuredClone(DEFAULT_SETTINGS);
+  private values: Settings = defaults();
   private readonly listeners = new Set<(section: keyof Settings) => void>();
 
   constructor() { this.load(); }
@@ -122,12 +129,12 @@ export class SettingsStore {
     this.commit(section);
   }
 
-  setQuality(quality: Quality): void { this.update('graphics', { quality, ...QUALITY_PRESETS[quality] }); }
+  setQuality(quality: Quality): void { const preset = QUALITY_PRESETS[quality]; this.update('graphics', { quality, ...preset, ...(mobile() && quality === 'medium' ? { textureSize: 2048 } : mobile() && quality === 'high' ? { textureSize: 4096 } : {}) }); }
   setLanguage(language: Language): void { this.values.language = language; this.commit('language'); }
 
   reset(): void {
     const { language } = this.values;
-    this.values = { ...structuredClone(DEFAULT_SETTINGS), language };
+    this.values = { ...defaults(), language };
     for (const s of Object.keys(this.values) as (keyof Settings)[]) this.commit(s);
   }
 

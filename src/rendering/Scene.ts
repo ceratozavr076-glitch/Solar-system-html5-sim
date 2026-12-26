@@ -182,6 +182,7 @@ export class SceneManager {
       b.velocity = { x: s[o + 3], y: s[o + 4], z: s[o + 5] };
       if (b.spec.kind !== 'fragment') b.matrix = bodyMatrix(b.spec.id, snapshot.time, b.spec.spin);
     });
+    computeLighting(this.bodies);
   }
 
   body(id: string | null): RenderBody | undefined { return id ? this.byId.get(id) : undefined; }
@@ -231,7 +232,13 @@ export class SceneManager {
     // Прозрачные слои рисуются от дальних тел к ближним.
     const order = new Map<string, number>();
     [...this.bodies].filter((b) => b.spec.kind !== 'fragment').sort((a, b) => b.distance - a.distance).forEach((b, k) => order.set(b.id, k + 1));
-    for (const b of this.bodies) if (b.spec.kind !== 'fragment') this.views(b).update(b, frame, order.get(b.id)!);
+    for (const b of this.bodies) {
+      if (b.spec.kind === 'fragment') continue;
+      const existing = b.spec.kind === 'star' ? this.stars.get(b.id) : this.planets.get(b.id);
+      if (!existing && (!b.visible || b.pixels <= 0.4) && !(b.visual.rings && b.pixels > 0.2)) continue;
+      if (existing && !b.visible) { existing.group.visible = false; continue; }
+      this.views(b).update(b, frame, order.get(b.id)!);
+    }
     this.updateTerrain(frame);
     const rank = (id: string): number => order.get(id) ?? 0;
     this.starfield.setGrid(overlays.grid);

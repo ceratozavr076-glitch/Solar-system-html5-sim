@@ -25,6 +25,7 @@ export class CameraManager {
   mode: CameraMode = 'orbit';
   pose: CameraPose = { position: { x: 0, y: 0, z: 1e9 }, orientation: { x: 0, y: 0, z: 0, w: 1 }, fov: DEFAULT_FOV_DEG * DEG, orthoHeight: null };
   private transition: Transition | null = null;
+  private initialized = false;
   private pending: { kind: 'mode'; mode: CameraMode } | { kind: 'target' } | { kind: 'reset' } | null = { kind: 'reset' };
   private listeners = new Set<(mode: CameraMode) => void>();
 
@@ -50,6 +51,7 @@ export class CameraManager {
       else if (this.pending.kind === 'target') (controller.retarget ? controller.retarget(ctx, from) : controller.enter(ctx, from));
       else if (controller.reset) controller.reset(ctx); else controller.enter(ctx, from);
       this.pending = null;
+      if (!this.initialized) { this.initialized = true; this.pose = controller.update(ctx); return this.pose; }
       this.begin(ctx, from);
     }
     const live = controller.update(ctx);
@@ -69,7 +71,7 @@ export class CameraManager {
   }
 
   /** Немедленная установка позы (загрузка сеанса, совместный просмотр). */
-  jump(pose: CameraPose): void { this.pose = pose; this.transition = null; this.pending = { kind: 'mode', mode: this.mode }; }
+  jump(pose: CameraPose): void { this.pose = pose; this.transition = null; this.initialized = true; this.pending = { kind: 'mode', mode: this.mode }; }
 }
 
 /** Ортографический кадр заменяется перспективным с тем же масштабом в плоскости цели. */

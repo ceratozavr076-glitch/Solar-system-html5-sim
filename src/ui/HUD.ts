@@ -40,7 +40,7 @@ export class HUD {
       app.events.on('notice', ({ text, kind }) => this.notice(text, kind)),
       app.events.on('seek', (s) => { this.seek.hidden = !s.active; this.seekBar.style.width = `${(s.fraction * 100).toFixed(1)}%`; this.seekText.textContent = U.dateOnly(s.time * 1000 + Date.UTC(2000, 0, 1, 12)); }),
       app.events.on('download', ({ fraction, names }) => {
-        this.loading.hidden = names.length === 0;
+        this.loading.hidden = names.length === 0 || fraction >= 1;
         this.loading.textContent = `${L('Загрузка карт', 'Loading maps')}: ${Math.round(fraction * 100)} %`;
       }),
     );
@@ -55,7 +55,7 @@ export class HUD {
 
   private update(): void {
     const { app } = this; const o = app.settings.overlays; const b = app.selected;
-    this.map.hidden = !o.minimap; this.compass.hidden = !o.compass; this.stats.hidden = !o.stats;
+    this.map.hidden = !o.minimap; this.compass.hidden = !o.compass; this.stats.hidden = !o.stats || app.fps < 1;
     if (!b) return;
     this.title.textContent = bodyName(b.spec);
     const f = this.facts; const sun = app.body('sun'); const earth = app.body('earth'); const camera = app.camera.pose.position;

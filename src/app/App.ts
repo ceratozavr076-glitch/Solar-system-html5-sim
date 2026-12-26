@@ -94,9 +94,11 @@ export class App {
     this.camera.onMode((mode) => this.events.emit('mode', mode));
     this.camera.cinematic.onNext = (id) => this.select(id);
     this.scene.textures.onProgress = (p) => this.events.emit('download', { fraction: p.active > 0 ? p.fraction : 1, names: p.names });
+    let textureSize = this.settings.graphics.textureSize;
     this.settings.onChange((section) => {
       if (section === 'physics') this.physics.configure(this.settings.physics);
       if (section === 'audio') this.audio.apply(this.settings.audio);
+      if (section === 'graphics' && textureSize !== this.settings.graphics.textureSize) { textureSize = this.settings.graphics.textureSize; this.scene.textures.clear(); }
       if (section === 'language') { setLanguage(this.settings.language); this.events.emit('language', undefined); }
     });
   }
@@ -295,7 +297,7 @@ export class App {
     if (!target) return;
     const simDt = Number.isFinite(this.previousTime) ? current.time - this.previousTime : 0; this.previousTime = current.time;
     const context: CameraContext = {
-      bodies: this.scene.all, body: (id) => this.scene.body(id), target, time: current.time, dt, simDt: Math.abs(simDt) > 40 * DAY_S ? 0 : simDt, input: this.input.poll(dt), terrain: (b, d) => this.scene.terrainAt(b, d),
+      bodies: this.scene.all, body: (id) => this.scene.body(id), target, time: current.time, dt, simDt: Math.abs(simDt) > 40 * DAY_S ? 0 : simDt, aspect: this.scene.canvas.clientWidth / Math.max(1, this.scene.canvas.clientHeight), input: this.input.poll(dt), terrain: (b, d) => this.scene.terrainAt(b, d),
     };
     const pose = this.camera.update(context);
     this.scene.observer = this.camera.mode === 'surface' && !this.camera.inTransition ? { id: target.id, lon: this.camera.surface.lon, lat: this.camera.surface.lat } : null;

@@ -22,7 +22,8 @@ const HOME_RADII = 3.6;
 const lookAt = (position: Vec3, target: Vec3, up: Vec3 = NORTH): Quat => lookRotation(normalize(sub(target, position), { x: 1, y: 0, z: 0 }), up);
 export const extent = (b: RenderBody): number => Math.max(b.axes[0], b.spec.radius);
 /** Кольца входят в кадр при первом показе планеты. */
-const homeDistance = (b: RenderBody): number => Math.max(extent(b) * HOME_RADII, (b.visual.rings?.profile === 'saturn' ? b.visual.rings.outer : 0) * 2.4);
+const homeFit = (aspect = 1): number => Math.max(1, 0.82 / Math.max(aspect, 0.2));
+const homeDistance = (b: RenderBody, aspect = 1): number => Math.max(extent(b) * HOME_RADII, (b.visual.rings?.profile === 'saturn' ? b.visual.rings.outer : 0) * 2.4) * homeFit(aspect);
 const minDistance = (b: RenderBody): number => extent(b) * 1.015 + SURFACE_EYE_HEIGHT_KM;
 
 /** Направление на освещённую сторону с небольшим боковым сдвигом. */
@@ -41,6 +42,8 @@ class Orbiting {
     const { lon, lat, r } = toSpherical(offset);
     this.yaw = this.wantedYaw = lon; this.pitch = this.wantedPitch = clamp(lat, -PITCH_LIMIT, PITCH_LIMIT); this.distance = this.wantedDistance = Math.max(r, 1e-6);
   }
+
+  rescale(factor: number): void { this.distance *= factor; this.wantedDistance *= factor; }
 
   step(ctx: CameraContext, min: number, max = MAX_ORBIT_DISTANCE): Vec3 {
     const { input: i, dt } = ctx;
@@ -61,16 +64,20 @@ class Orbiting {
 export class OrbitController implements CameraController {
   protected readonly state = new Orbiting();
   protected fov = DEFAULT_FOV;
+  private fit = 1;
 
   enter(ctx: CameraContext, pose: CameraPose): void {
     this.fov = clamp(pose.fov, 20 * DEG, 70 * DEG);
     const offset = sub(pose.position, ctx.target.position); const d = length(offset);
+    this.fit = homeFit(ctx.aspect);
     // Положение сохраняется, если тело уже перед камерой на разумном расстоянии.
-    if (d > minDistance(ctx.target) && d < homeDistance(ctx.target) * 60) this.state.set(offset); else this.reset(ctx);
+    if (d > minDistance(ctx.target) && d < homeDistance(ctx.target, ctx.aspect) * 60) this.state.set(offset); else this.reset(ctx);
   }
   retarget(ctx: CameraContext): void { this.reset(ctx); }
-  reset(ctx: CameraContext): void { this.fov = DEFAULT_FOV; this.state.set(scale(litDirection(ctx.target), homeDistance(ctx.target))); }
+  reset(ctx: CameraContext): void { this.fit = homeFit(ctx.aspect); this.fov = DEFAULT_FOV; this.state.set(scale(litDirection(ctx.target), homeDistance(ctx.target, ctx.aspect))); }
   update(ctx: CameraContext): CameraPose {
+    const fit = homeFit(ctx.aspect);
+    if (Math.abs(fit - this.fit) > 0.01) { this.state.rescale(fit / this.fit); this.fit = fit; }
     const position = add(ctx.target.position, this.state.step(ctx, minDistance(ctx.target)));
     return { position, orientation: lookAt(position, ctx.target.position), fov: this.fov, orthoHeight: null };
   }
@@ -364,10 +371,13 @@ export class LookController implements CameraController {
 /** Гелиоцентрический обзор всей системы. */
 export class OverviewController implements CameraController {
   private readonly state = new Orbiting();
+  private fit = 1;
   private centre(ctx: CameraContext): Vec3 { return (ctx.body('sun') ?? ctx.bodies.find((b) => b.spec.kind === 'star') ?? ctx.target).position; }
   enter(ctx: CameraContext): void { this.reset(ctx); }
-  reset(_ctx: CameraContext): void { this.state.set(fromSpherical(-1.2, 0.62, 1.05e10)); }
+  reset(ctx: CameraContext): void { this.fit = homeFit(ctx.aspect); this.state.set(fromSpherical(-1.2, 0.62, 1.05e10 * this.fit)); }
   update(ctx: CameraContext): CameraPose {
+    const fit = homeFit(ctx.aspect);
+    if (Math.abs(fit - this.fit) > 0.01) { this.state.rescale(fit / this.fit); this.fit = fit; }
     const c = this.centre(ctx); const position = add(c, this.state.step(ctx, 2e6));
     return { position, orientation: lookAt(position, c), fov: DEFAULT_FOV, orthoHeight: null };
   }
